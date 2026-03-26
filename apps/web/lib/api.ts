@@ -139,6 +139,12 @@ export async function getAssets(assetIds: string[]): Promise<AssetRecord[]> {
   return results.filter((item): item is AssetRecord => item !== null);
 }
 
+export async function listAssets(assetType?: string): Promise<AssetRecord[]> {
+  const query = assetType ? `?asset_type=${encodeURIComponent(assetType)}` : "";
+  const data = await fetchJson<{ items: AssetRecord[] }>(`/api/assets${query}`);
+  return data?.items ?? [];
+}
+
 export function formatTaskTitle(task: TaskRecord): string {
   return task.input.title_hint || task.input.description || task.input.category || task.id;
 }

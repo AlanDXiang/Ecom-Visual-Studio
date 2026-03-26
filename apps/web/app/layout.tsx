@@ -20,6 +20,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/tasks" className="button secondary">
                 历史记录
               </Link>
+              <Link href="/assets" className="button secondary">
+                资产库
+              </Link>
               <Link href="/tasks/new" className="button secondary">
                 新建任务
               </Link>

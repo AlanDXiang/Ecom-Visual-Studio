@@ -40,6 +40,9 @@ class AssetService:
         asset_repository.create_asset(db, asset)
         return self.to_record(asset)
 
+    def list_assets(self, db: Session, asset_type: str | None = None) -> list[AssetRecord]:
+        return [self.to_record(asset) for asset in asset_repository.list_assets(db, asset_type)]
+
     def get_asset(self, db: Session, asset_id: str) -> AssetRecord | None:
         asset = asset_repository.get_asset(db, asset_id)
         if asset is None:

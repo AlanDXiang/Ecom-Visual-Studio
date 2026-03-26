@@ -1,14 +1,19 @@
 ﻿from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.assets import AssetDetailResponse, AssetUploadResponse
+from app.schemas.assets import AssetDetailResponse, AssetListResponse, AssetUploadResponse
 from app.services.asset_service import asset_service
 
 router = APIRouter()
+
+
+@router.get('', response_model=AssetListResponse)
+async def list_assets(asset_type: str | None = Query(default=None), db: Session = Depends(get_db)) -> AssetListResponse:
+    return AssetListResponse(items=asset_service.list_assets(db, asset_type))
 
 
 @router.post('/upload', response_model=AssetUploadResponse)
