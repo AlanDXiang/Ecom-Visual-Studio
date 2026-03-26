@@ -1,4 +1,4 @@
-from enum import StrEnum
+﻿from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
@@ -18,6 +18,16 @@ class TaskStatus(StrEnum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+class NodeStatus(StrEnum):
+    PENDING = "pending"
+    READY = "ready"
+    RUNNING = "running"
+    RETRYING = "retrying"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    SKIPPED = "skipped"
 
 
 class OutputType(StrEnum):
@@ -66,3 +76,17 @@ class GeneratedOutput(BaseModel):
     content_text: str | None = None
     content_url: str | None = None
 
+
+class WorkflowNodeRecord(BaseModel):
+    id: str
+    workflow_run_id: str
+    node_code: str
+    node_type: str
+    status: NodeStatus
+
+
+class WorkflowRunRecord(BaseModel):
+    id: str
+    task_id: str
+    status: TaskStatus
+    nodes: list[WorkflowNodeRecord] = Field(default_factory=list)

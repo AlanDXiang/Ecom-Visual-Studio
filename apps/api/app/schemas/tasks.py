@@ -1,6 +1,14 @@
-from pydantic import BaseModel, Field
+﻿from pydantic import BaseModel, Field
 
-from app.domain.models import GeneratedOutput, TaskInput, TaskOptions, TaskRecord, TaskStatus, TaskType
+from app.domain.models import (
+    GeneratedOutput,
+    TaskInput,
+    TaskOptions,
+    TaskRecord,
+    TaskStatus,
+    TaskType,
+    WorkflowRunRecord,
+)
 
 
 class TaskCreateRequest(BaseModel):
@@ -23,3 +31,7 @@ class TaskOutputsResponse(BaseModel):
     status: TaskStatus
     outputs: list[GeneratedOutput]
 
+
+class TaskWorkflowResponse(BaseModel):
+    task_id: str
+    workflow: WorkflowRunRecord | None = None
