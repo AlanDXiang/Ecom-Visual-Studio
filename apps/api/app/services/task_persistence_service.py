@@ -1,12 +1,13 @@
 ﻿from sqlalchemy.orm import Session
 
 from app.db.models import Task, TaskOutput
-from app.domain.models import GeneratedOutput, OutputType, TaskStatus
+from app.domain.models import GeneratedOutput, TaskStatus
 from app.repositories.task_repository import task_repository
 from app.schemas.tasks import TaskCreateRequest
 from app.services.image_generation_service import image_generation_service
 from app.services.task_mapper import output_to_record, task_to_record
 from app.services.text_generation_service import text_generation_service
+from app.services.video_generation_service import video_generation_service
 from app.services.workflow_service import workflow_service
 
 
@@ -47,25 +48,11 @@ class TaskPersistenceService:
         if payload.options.generate_images:
             generated_outputs.extend(image_generation_service.generate_outputs(task_id, payload.input, payload.options))
         if payload.options.generate_video:
-            generated_outputs.append(
-                GeneratedOutput(
-                    id=f"{task_id}_video_showcase",
-                    task_id=task_id,
-                    output_type=OutputType.VIDEO,
-                    label="视频占位",
-                    content_url="/placeholder/showcase-video.mp4",
-                )
-            )
+            generated_outputs.extend(video_generation_service.generate_outputs(task_id, payload.input, payload.options))
         return [self._to_db_output(output) for output in generated_outputs]
 
     def _to_db_output(self, output: GeneratedOutput) -> TaskOutput:
-        return TaskOutput(
-            task_id=output.task_id,
-            output_type=output.output_type.value,
-            label=output.label,
-            content_text=output.content_text,
-            content_url=output.content_url,
-        )
+        return TaskOutput(task_id=output.task_id, output_type=output.output_type.value, label=output.label, content_text=output.content_text, content_url=output.content_url)
 
 
 task_persistence_service = TaskPersistenceService()

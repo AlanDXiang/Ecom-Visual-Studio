@@ -62,3 +62,20 @@ class ImageProcessingResult(BaseModel):
     output_url: str
     used_fallback: bool = False
     raw_response: dict = Field(default_factory=dict)
+
+
+class VideoGenerationRequest(BaseModel):
+    prompt: str
+    duration_seconds: int = 5
+    ratio: str = "1:1"
+    reference_asset_ids: list[str] = Field(default_factory=list)
+    metadata: dict = Field(default_factory=dict)
+
+
+class VideoGenerationResult(BaseModel):
+    provider: str
+    model: str
+    video_url: str
+    cover_url: str | None = None
+    used_fallback: bool = False
+    raw_response: dict = Field(default_factory=dict)

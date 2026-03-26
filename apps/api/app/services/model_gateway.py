@@ -13,6 +13,8 @@ from app.schemas.models import (
     ModelConfigView,
     TextGenerationRequest,
     TextGenerationResult,
+    VideoGenerationRequest,
+    VideoGenerationResult,
 )
 
 
@@ -20,6 +22,7 @@ class BaseModelProvider(ABC):
     kind: str
     text_model: str
     image_model: str
+    video_model: str
 
     @abstractmethod
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
@@ -33,6 +36,10 @@ class BaseModelProvider(ABC):
     def process_image(self, request: ImageProcessingRequest) -> ImageProcessingResult:
         raise NotImplementedError
 
+    @abstractmethod
+    def generate_video(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        raise NotImplementedError
+
 
 class OpenAIProvider(BaseModelProvider):
     kind = "openai"
@@ -40,11 +47,11 @@ class OpenAIProvider(BaseModelProvider):
     def __init__(self) -> None:
         self.text_model = settings.text_model
         self.image_model = settings.image_model
+        self.video_model = settings.video_model
 
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         if not settings.enable_real_model_calls or not settings.openai_api_key:
             return self._fallback_text(request)
-
         response = httpx.post(
             f"{settings.openai_base_url}/chat/completions",
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
@@ -67,7 +74,6 @@ class OpenAIProvider(BaseModelProvider):
     def generate_images(self, request: ImageGenerationRequest) -> ImageGenerationResult:
         if not settings.enable_real_model_calls or not settings.openai_api_key:
             return self._fallback_images(request)
-
         response = httpx.post(
             f"{settings.openai_base_url}/images/generations",
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
@@ -90,39 +96,33 @@ class OpenAIProvider(BaseModelProvider):
     def process_image(self, request: ImageProcessingRequest) -> ImageProcessingResult:
         return self._fallback_process(request)
 
+    def generate_video(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        return self._fallback_video(request)
+
     def _fallback_text(self, request: TextGenerationRequest) -> TextGenerationResult:
-        return TextGenerationResult(
-            provider=self.kind,
-            model=self.text_model,
-            content=self._mock_text_json(request),
-            used_fallback=True,
-        )
+        return TextGenerationResult(provider=self.kind, model=self.text_model, content=self._mock_text_json(request), used_fallback=True)
 
     def _fallback_images(self, request: ImageGenerationRequest) -> ImageGenerationResult:
         category = request.metadata.get("category", "general")
         images = [
-            ImageAssetResult(
-                label=f"image_{index + 1}",
-                url=f"/placeholder/{category}/generated-{index + 1}.png",
-                metadata={"prompt": request.prompt, "size": request.size},
-            )
+            ImageAssetResult(label=f"image_{index + 1}", url=f"/placeholder/{category}/generated-{index + 1}.png", metadata={"prompt": request.prompt, "size": request.size})
             for index in range(request.count)
         ]
-        return ImageGenerationResult(
-            provider=self.kind,
-            model=self.image_model,
-            images=images,
-            used_fallback=True,
-        )
+        return ImageGenerationResult(provider=self.kind, model=self.image_model, images=images, used_fallback=True)
 
     def _fallback_process(self, request: ImageProcessingRequest) -> ImageProcessingResult:
         category = request.metadata.get("category", "general")
-        return ImageProcessingResult(
+        return ImageProcessingResult(provider=self.kind, model=self.image_model, output_url=f"/placeholder/{category}/{request.operation}.png", used_fallback=True, raw_response={"operation": request.operation, "asset_id": request.asset_id})
+
+    def _fallback_video(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        category = request.metadata.get("category", "general")
+        return VideoGenerationResult(
             provider=self.kind,
-            model=self.image_model,
-            output_url=f"/placeholder/{category}/{request.operation}.png",
+            model=self.video_model,
+            video_url=f"/placeholder/{category}/showcase-video.mp4",
+            cover_url=f"/placeholder/{category}/showcase-cover.png",
             used_fallback=True,
-            raw_response={"operation": request.operation, "asset_id": request.asset_id},
+            raw_response={"duration_seconds": request.duration_seconds, "ratio": request.ratio},
         )
 
     def _mock_text_json(self, request: TextGenerationRequest) -> str:
@@ -133,11 +133,7 @@ class OpenAIProvider(BaseModelProvider):
         return json.dumps(
             {
                 "title": f"{platform} {subject} | {category}",
-                "bullets": [
-                    f"适配 {language} 市场表达",
-                    "突出核心卖点",
-                    "适合电商上架页展示",
-                ],
+                "bullets": [f"适配 {language} 市场表达", "突出核心卖点", "适合电商上架页展示"],
                 "description": f"围绕 {subject} 的材质、场景、受众和购买理由组织长描述。",
             },
             ensure_ascii=False,
@@ -150,13 +146,9 @@ class AnthropicProvider(OpenAIProvider):
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         if not settings.enable_real_model_calls or not settings.anthropic_api_key:
             return self._fallback_text(request)
-
         response = httpx.post(
             f"{settings.anthropic_base_url}/v1/messages",
-            headers={
-                "x-api-key": settings.anthropic_api_key,
-                "anthropic-version": "2023-06-01",
-            },
+            headers={"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01"},
             json={
                 "model": self.text_model,
                 "max_tokens": request.max_tokens,
@@ -177,16 +169,12 @@ class GeminiProvider(OpenAIProvider):
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         if not settings.enable_real_model_calls or not settings.gemini_api_key:
             return self._fallback_text(request)
-
         response = httpx.post(
             f"{settings.gemini_base_url}/models/{self.text_model}:generateContent",
             params={"key": settings.gemini_api_key},
             json={
                 "contents": [{"parts": [{"text": f"{request.system_prompt}\n\n{request.user_prompt}"}]}],
-                "generationConfig": {
-                    "temperature": request.temperature,
-                    "maxOutputTokens": request.max_tokens,
-                },
+                "generationConfig": {"temperature": request.temperature, "maxOutputTokens": request.max_tokens},
             },
             timeout=settings.model_timeout_seconds,
         )
@@ -198,11 +186,7 @@ class GeminiProvider(OpenAIProvider):
 
 class ModelGateway:
     def __init__(self) -> None:
-        self.providers = {
-            "openai": OpenAIProvider(),
-            "anthropic": AnthropicProvider(),
-            "gemini": GeminiProvider(),
-        }
+        self.providers = {"openai": OpenAIProvider(), "anthropic": AnthropicProvider(), "gemini": GeminiProvider()}
 
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         provider = self.providers.get(settings.text_provider.lower())
@@ -221,6 +205,12 @@ class ModelGateway:
         if provider is None:
             raise ValueError(f"Unsupported image provider: {settings.image_provider}")
         return provider.process_image(request)
+
+    def generate_video(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        provider = self.providers.get(settings.video_provider.lower())
+        if provider is None:
+            raise ValueError(f"Unsupported video provider: {settings.video_provider}")
+        return provider.generate_video(request)
 
 
 model_gateway = ModelGateway()
