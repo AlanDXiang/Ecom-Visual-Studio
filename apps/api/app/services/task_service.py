@@ -1,4 +1,4 @@
-from itertools import count
+﻿from itertools import count
 
 from app.domain.models import GeneratedOutput, OutputType, TaskRecord, TaskStatus
 from app.schemas.tasks import TaskCreateRequest
@@ -74,4 +74,3 @@ class TaskService:
 
 
 task_service = TaskService()
-

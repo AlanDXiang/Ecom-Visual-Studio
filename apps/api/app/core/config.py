@@ -1,10 +1,15 @@
-from pydantic import Field
+﻿from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "Ecom Visual Studio API"
     app_version: str = "0.1.0"
+    environment: str = Field(default="development", alias="ENVIRONMENT")
+    database_url: str = Field(
+        default="postgresql+psycopg://postgres:postgres@localhost:5432/ecom_visual_studio",
+        alias="DATABASE_URL",
+    )
 
     text_provider: str = Field(default="openai", alias="TEXT_PROVIDER")
     text_model: str = Field(default="gpt-4.1", alias="TEXT_MODEL")
@@ -26,4 +31,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-

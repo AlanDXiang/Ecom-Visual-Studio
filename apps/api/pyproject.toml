@@ -1,4 +1,4 @@
-[project]
+﻿[project]
 name = "ecom-visual-studio-api"
 version = "0.1.0"
 description = "FastAPI backend for Ecom Visual Studio MVP"
@@ -8,9 +8,10 @@ dependencies = [
     "uvicorn>=0.34.0",
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",
+    "sqlalchemy>=2.0.38",
+    "psycopg[binary]>=3.2.5",
 ]
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
-

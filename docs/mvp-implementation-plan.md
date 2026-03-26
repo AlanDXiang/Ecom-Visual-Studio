@@ -1,4 +1,4 @@
-# MVP 实施计划
+﻿# MVP 实施计划
 
 依据 [电商商品内容生成平台_prd_v_1.md](/E:/Projects/Ai/Ecom-Visual-Studio/电商商品内容生成平台_prd_v_1.md)、[Ecom Visual Studio 技术架构设计文档 v1.md](/E:/Projects/Ai/Ecom-Visual-Studio/Ecom%20Visual%20Studio%20技术架构设计文档%20v1.md) 与 [MVP 功能清单.md](/E:/Projects/Ai/Ecom-Visual-Studio/MVP%20功能清单.md) 整理。
 
@@ -16,16 +16,18 @@
 - 前端页面骨架
 - 后端接口骨架
 - 核心 DTO / 域模型 / Provider 协议
+- PostgreSQL 配置项与 SQLAlchemy 实体设计
+- 任务仓储层与初始化脚本
+- 面向平台和语言的文本输出占位生成
 - 文档化后续迭代顺序
 
 ## 后续迭代顺序
 
 1. 基础鉴权与用户体系
-2. PostgreSQL 数据建模与 Alembic
+2. PostgreSQL 迁移体系与 Alembic
 3. Redis 队列与工作流节点执行
-4. 文本生成链路
+4. 真实文本模型接入
 5. 图片生成与图片处理链路
 6. 视频生成链路
 7. 历史记录、下载与资产归档
 8. 模板中心与模型配置后台
-
