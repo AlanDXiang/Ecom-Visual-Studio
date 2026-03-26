@@ -174,3 +174,27 @@ main {
     border-radius: 20px;
   }
 }
+
+.check-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff8ef;
+}
+
+.toggle input {
+  margin: 0;
+}
+
+.error-text {
+  color: #9a2f16;
+  margin: 16px 0 0;
+}
