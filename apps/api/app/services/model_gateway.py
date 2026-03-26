@@ -4,15 +4,33 @@ from abc import ABC, abstractmethod
 import httpx
 
 from app.core.config import settings
-from app.schemas.models import ModelConfigListResponse, ModelConfigView, TextGenerationRequest, TextGenerationResult
+from app.schemas.models import (
+    ImageAssetResult,
+    ImageGenerationRequest,
+    ImageGenerationResult,
+    ImageProcessingRequest,
+    ImageProcessingResult,
+    ModelConfigView,
+    TextGenerationRequest,
+    TextGenerationResult,
+)
 
 
 class BaseModelProvider(ABC):
     kind: str
-    model: str
+    text_model: str
+    image_model: str
 
     @abstractmethod
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
+        raise NotImplementedError
+
+    @abstractmethod
+    def generate_images(self, request: ImageGenerationRequest) -> ImageGenerationResult:
+        raise NotImplementedError
+
+    @abstractmethod
+    def process_image(self, request: ImageProcessingRequest) -> ImageProcessingResult:
         raise NotImplementedError
 
 
@@ -20,17 +38,18 @@ class OpenAIProvider(BaseModelProvider):
     kind = "openai"
 
     def __init__(self) -> None:
-        self.model = settings.text_model
+        self.text_model = settings.text_model
+        self.image_model = settings.image_model
 
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         if not settings.enable_real_model_calls or not settings.openai_api_key:
-            return self._fallback(request)
+            return self._fallback_text(request)
 
         response = httpx.post(
             f"{settings.openai_base_url}/chat/completions",
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
             json={
-                "model": self.model,
+                "model": self.text_model,
                 "temperature": request.temperature,
                 "max_tokens": request.max_tokens,
                 "messages": [
@@ -43,17 +62,70 @@ class OpenAIProvider(BaseModelProvider):
         response.raise_for_status()
         payload = response.json()
         content = payload["choices"][0]["message"]["content"]
-        return TextGenerationResult(provider=self.kind, model=self.model, content=content, raw_response=payload)
+        return TextGenerationResult(provider=self.kind, model=self.text_model, content=content, raw_response=payload)
 
-    def _fallback(self, request: TextGenerationRequest) -> TextGenerationResult:
+    def generate_images(self, request: ImageGenerationRequest) -> ImageGenerationResult:
+        if not settings.enable_real_model_calls or not settings.openai_api_key:
+            return self._fallback_images(request)
+
+        response = httpx.post(
+            f"{settings.openai_base_url}/images/generations",
+            headers={"Authorization": f"Bearer {settings.openai_api_key}"},
+            json={
+                "model": self.image_model,
+                "prompt": request.prompt,
+                "size": request.size,
+                "n": request.count,
+            },
+            timeout=settings.model_timeout_seconds,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        images = [
+            ImageAssetResult(label=f"scene_{index + 1}", url=item.get("url", ""), metadata={"revised_prompt": item.get("revised_prompt")})
+            for index, item in enumerate(payload.get("data", []))
+        ]
+        return ImageGenerationResult(provider=self.kind, model=self.image_model, images=images, raw_response=payload)
+
+    def process_image(self, request: ImageProcessingRequest) -> ImageProcessingResult:
+        return self._fallback_process(request)
+
+    def _fallback_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         return TextGenerationResult(
             provider=self.kind,
-            model=self.model,
-            content=self._mock_json(request),
+            model=self.text_model,
+            content=self._mock_text_json(request),
             used_fallback=True,
         )
 
-    def _mock_json(self, request: TextGenerationRequest) -> str:
+    def _fallback_images(self, request: ImageGenerationRequest) -> ImageGenerationResult:
+        category = request.metadata.get("category", "general")
+        images = [
+            ImageAssetResult(
+                label=f"image_{index + 1}",
+                url=f"/placeholder/{category}/generated-{index + 1}.png",
+                metadata={"prompt": request.prompt, "size": request.size},
+            )
+            for index in range(request.count)
+        ]
+        return ImageGenerationResult(
+            provider=self.kind,
+            model=self.image_model,
+            images=images,
+            used_fallback=True,
+        )
+
+    def _fallback_process(self, request: ImageProcessingRequest) -> ImageProcessingResult:
+        category = request.metadata.get("category", "general")
+        return ImageProcessingResult(
+            provider=self.kind,
+            model=self.image_model,
+            output_url=f"/placeholder/{category}/{request.operation}.png",
+            used_fallback=True,
+            raw_response={"operation": request.operation, "asset_id": request.asset_id},
+        )
+
+    def _mock_text_json(self, request: TextGenerationRequest) -> str:
         subject = request.metadata.get("subject", "商品")
         category = request.metadata.get("category", "通用类目")
         platform = request.metadata.get("platform", "amazon")
@@ -77,7 +149,7 @@ class AnthropicProvider(OpenAIProvider):
 
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         if not settings.enable_real_model_calls or not settings.anthropic_api_key:
-            return self._fallback(request)
+            return self._fallback_text(request)
 
         response = httpx.post(
             f"{settings.anthropic_base_url}/v1/messages",
@@ -86,7 +158,7 @@ class AnthropicProvider(OpenAIProvider):
                 "anthropic-version": "2023-06-01",
             },
             json={
-                "model": self.model,
+                "model": self.text_model,
                 "max_tokens": request.max_tokens,
                 "system": request.system_prompt,
                 "messages": [{"role": "user", "content": request.user_prompt}],
@@ -96,7 +168,7 @@ class AnthropicProvider(OpenAIProvider):
         response.raise_for_status()
         payload = response.json()
         content = payload["content"][0]["text"]
-        return TextGenerationResult(provider=self.kind, model=self.model, content=content, raw_response=payload)
+        return TextGenerationResult(provider=self.kind, model=self.text_model, content=content, raw_response=payload)
 
 
 class GeminiProvider(OpenAIProvider):
@@ -104,10 +176,10 @@ class GeminiProvider(OpenAIProvider):
 
     def generate_text(self, request: TextGenerationRequest) -> TextGenerationResult:
         if not settings.enable_real_model_calls or not settings.gemini_api_key:
-            return self._fallback(request)
+            return self._fallback_text(request)
 
         response = httpx.post(
-            f"{settings.gemini_base_url}/models/{self.model}:generateContent",
+            f"{settings.gemini_base_url}/models/{self.text_model}:generateContent",
             params={"key": settings.gemini_api_key},
             json={
                 "contents": [{"parts": [{"text": f"{request.system_prompt}\n\n{request.user_prompt}"}]}],
@@ -121,7 +193,7 @@ class GeminiProvider(OpenAIProvider):
         response.raise_for_status()
         payload = response.json()
         content = payload["candidates"][0]["content"]["parts"][0]["text"]
-        return TextGenerationResult(provider=self.kind, model=self.model, content=content, raw_response=payload)
+        return TextGenerationResult(provider=self.kind, model=self.text_model, content=content, raw_response=payload)
 
 
 class ModelGateway:
@@ -137,6 +209,18 @@ class ModelGateway:
         if provider is None:
             raise ValueError(f"Unsupported text provider: {settings.text_provider}")
         return provider.generate_text(request)
+
+    def generate_images(self, request: ImageGenerationRequest) -> ImageGenerationResult:
+        provider = self.providers.get(settings.image_provider.lower())
+        if provider is None:
+            raise ValueError(f"Unsupported image provider: {settings.image_provider}")
+        return provider.generate_images(request)
+
+    def process_image(self, request: ImageProcessingRequest) -> ImageProcessingResult:
+        provider = self.providers.get(settings.image_provider.lower())
+        if provider is None:
+            raise ValueError(f"Unsupported image provider: {settings.image_provider}")
+        return provider.process_image(request)
 
 
 model_gateway = ModelGateway()

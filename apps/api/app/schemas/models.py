@@ -25,3 +25,40 @@ class TextGenerationResult(BaseModel):
     content: str
     used_fallback: bool = False
     raw_response: dict = Field(default_factory=dict)
+
+
+class ImageGenerationRequest(BaseModel):
+    prompt: str
+    size: str = "1024x1024"
+    count: int = 1
+    reference_asset_ids: list[str] = Field(default_factory=list)
+    metadata: dict = Field(default_factory=dict)
+
+
+class ImageAssetResult(BaseModel):
+    label: str
+    url: str
+    metadata: dict = Field(default_factory=dict)
+
+
+class ImageGenerationResult(BaseModel):
+    provider: str
+    model: str
+    images: list[ImageAssetResult]
+    used_fallback: bool = False
+    raw_response: dict = Field(default_factory=dict)
+
+
+class ImageProcessingRequest(BaseModel):
+    asset_id: str | None = None
+    source_url: str | None = None
+    operation: str
+    metadata: dict = Field(default_factory=dict)
+
+
+class ImageProcessingResult(BaseModel):
+    provider: str
+    model: str
+    output_url: str
+    used_fallback: bool = False
+    raw_response: dict = Field(default_factory=dict)
