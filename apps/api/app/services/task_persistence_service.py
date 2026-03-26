@@ -4,6 +4,7 @@ from app.db.models import Task, TaskOutput
 from app.domain.models import GeneratedOutput, OutputType, TaskStatus
 from app.repositories.task_repository import task_repository
 from app.schemas.tasks import TaskCreateRequest
+from app.services.image_generation_service import image_generation_service
 from app.services.task_mapper import output_to_record, task_to_record
 from app.services.text_generation_service import text_generation_service
 from app.services.workflow_service import workflow_service
@@ -44,35 +45,7 @@ class TaskPersistenceService:
         if payload.options.generate_text:
             generated_outputs.extend(text_generation_service.generate_outputs(task_id, payload.input))
         if payload.options.generate_images:
-            generated_outputs.append(
-                GeneratedOutput(
-                    id=f"{task_id}_image_scene",
-                    task_id=task_id,
-                    output_type=OutputType.IMAGE,
-                    label="场景图占位",
-                    content_url="/placeholder/scene-image.png",
-                )
-            )
-            if payload.options.generate_clean_image:
-                generated_outputs.append(
-                    GeneratedOutput(
-                        id=f"{task_id}_image_clean",
-                        task_id=task_id,
-                        output_type=OutputType.IMAGE,
-                        label="纯净图占位",
-                        content_url="/placeholder/clean-image.png",
-                    )
-                )
-            if payload.options.generate_dimension_image:
-                generated_outputs.append(
-                    GeneratedOutput(
-                        id=f"{task_id}_image_dimension",
-                        task_id=task_id,
-                        output_type=OutputType.IMAGE,
-                        label="尺寸图占位",
-                        content_url="/placeholder/dimension-image.png",
-                    )
-                )
+            generated_outputs.extend(image_generation_service.generate_outputs(task_id, payload.input, payload.options))
         if payload.options.generate_video:
             generated_outputs.append(
                 GeneratedOutput(
