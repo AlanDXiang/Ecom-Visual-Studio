@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db.models import WorkflowDefinition, WorkflowNode, WorkflowRun
 from app.domain.models import NodeStatus, TaskStatus, TaskType
 from app.repositories.workflow_repository import workflow_repository
-from app.services.workflow_mapper import workflow_run_to_record
+from app.services.workflow_mapper import workflow_node_to_detail, workflow_nodes_to_logs, workflow_run_to_record
 from app.services.workflow_templates import (
     BUNDLE_WORKFLOW_TEMPLATE,
     IMAGE_WORKFLOW_TEMPLATE,
@@ -64,6 +64,22 @@ class WorkflowService:
             return None
         nodes = workflow_repository.list_nodes(db, run.id)
         return workflow_run_to_record(run, nodes)
+
+    def get_node_for_task(self, db: Session, task_id: str, node_code: str):
+        run = workflow_repository.get_run_by_task_id(db, task_id)
+        if run is None:
+            return None
+        node = workflow_repository.get_node(db, run.id, node_code)
+        if node is None:
+            return None
+        return workflow_node_to_detail(task_id, node)
+
+    def get_logs_for_task(self, db: Session, task_id: str):
+        run = workflow_repository.get_run_by_task_id(db, task_id)
+        if run is None:
+            return []
+        nodes = workflow_repository.list_nodes(db, run.id)
+        return workflow_nodes_to_logs(nodes)
 
     def _get_template(self, task_type: TaskType) -> dict:
         if task_type == TaskType.TEXT_GENERATE:
