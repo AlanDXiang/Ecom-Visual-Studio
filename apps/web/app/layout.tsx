@@ -23,6 +23,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/assets" className="button secondary">
                 资产库
               </Link>
+              <Link href="/templates" className="button secondary">
+                模板中心
+              </Link>
               <Link href="/tasks/new" className="button secondary">
                 新建任务
               </Link>

@@ -83,6 +83,15 @@ export type AssetRecord = {
   public_url: string;
 };
 
+export type TemplateRecord = {
+  id: string;
+  template_type: string;
+  category: string;
+  title: string;
+  summary: string;
+  content: Record<string, unknown>;
+};
+
 const API_BASE_URL = process.env.ECOM_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 async function fetchJson<T>(path: string): Promise<T | null> {
@@ -142,6 +151,12 @@ export async function getAssets(assetIds: string[]): Promise<AssetRecord[]> {
 export async function listAssets(assetType?: string): Promise<AssetRecord[]> {
   const query = assetType ? `?asset_type=${encodeURIComponent(assetType)}` : "";
   const data = await fetchJson<{ items: AssetRecord[] }>(`/api/assets${query}`);
+  return data?.items ?? [];
+}
+
+export async function listTemplates(category?: string): Promise<TemplateRecord[]> {
+  const query = category ? `?category=${encodeURIComponent(category)}` : "";
+  const data = await fetchJson<{ items: TemplateRecord[] }>(`/api/templates${query}`);
   return data?.items ?? [];
 }
 
