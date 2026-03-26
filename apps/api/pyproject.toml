@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.14.1",
     "redis>=5.2.1",
     "rq>=2.1.0",
+    "httpx>=0.28.1",
 ]
 
 [build-system]
