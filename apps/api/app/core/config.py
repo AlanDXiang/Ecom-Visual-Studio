@@ -10,6 +10,9 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://postgres:postgres@localhost:5432/ecom_visual_studio",
         alias="DATABASE_URL",
     )
+    execution_mode: str = Field(default="thread", alias="EXECUTION_MODE")
+    redis_url: str = Field(default="redis://localhost:6379/0", alias="REDIS_URL")
+    queue_name: str = Field(default="ecom_tasks", alias="QUEUE_NAME")
 
     text_provider: str = Field(default="openai", alias="TEXT_PROVIDER")
     text_model: str = Field(default="gpt-4.1", alias="TEXT_MODEL")

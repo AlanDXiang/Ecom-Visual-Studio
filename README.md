@@ -23,15 +23,16 @@ docs/     补充实现文档
 | --- | --- | --- | --- |
 | 产品文档对齐 | 已完成 | 100% | PRD、架构文档、MVP 清单已整理为实施计划 |
 | 前端页面骨架 | 进行中 | 35% | 已有工作台、新建任务、任务详情静态页，未接真实数据 |
-| 后端 API 骨架 | 进行中 | 55% | 已有任务、模型配置、工作流查询接口，任务创建后会进入后台执行 |
+| 后端 API 骨架 | 进行中 | 58% | 已有任务、模型配置、工作流查询接口，任务创建后会进入 dispatcher |
 | 数据库设计 | 进行中 | 60% | SQLAlchemy 实体、仓储层、Alembic 初始迁移已补齐 |
-| 任务编排/状态流 | 进行中 | 35% | 已有工作流定义、运行实例、节点状态推进，暂为进程内后台执行 |
+| 任务编排/状态流 | 进行中 | 50% | 已有工作流定义、运行实例、节点状态推进与 dispatcher 抽象 |
+| Redis/队列执行 | 进行中 | 30% | 已有 `thread/inline/rq` 三种执行模式和 RQ worker 入口 |
 | 文本生成 | 进行中 | 25% | 已有平台/语言维度的占位生成逻辑，未接真实模型 |
 | 图片生成/处理 | 未开始 | 0% | 仅有任务选项和结果占位 |
 | 视频生成 | 未开始 | 0% | 仅有任务选项和结果占位 |
 | 历史记录/下载 | 未开始 | 5% | 详情页和任务概念已预留，未实现查询与下载 |
 | 模型配置中心 | 进行中 | 20% | 已有配置抽象和 `.env` 示例，未做管理界面 |
-| 运行环境与迁移 | 进行中 | 40% | 已有 `.env.example`、初始化脚本、Alembic 配置 |
+| 运行环境与迁移 | 进行中 | 45% | 已有 `.env.example`、初始化脚本、Alembic 配置和 worker 启动脚本 |
 
 ## 当前已完成
 
@@ -40,7 +41,8 @@ docs/     补充实现文档
 - 模型 Provider 抽象层
 - PostgreSQL 配置项、SQLAlchemy 实体、任务仓储层与 Alembic 初始迁移
 - Bundle / Text / Image / Video 工作流模板与节点展开逻辑
-- 任务创建后自动进入后台执行并推进工作流节点状态
+- 任务创建后自动进入 dispatcher，并支持 `inline`、`thread`、`rq` 三种执行模式
+- RQ worker 启动脚本与 Redis 配置项
 - Next.js 工作台、新建任务页、任务详情页静态骨架
 - 面向平台和语言的文本输出占位生成
 - 基于文档整理的 MVP 分阶段实施说明
@@ -49,20 +51,22 @@ docs/     补充实现文档
 
 1. 复制 `apps/api/.env.example` 为 `apps/api/.env`
 2. 准备 PostgreSQL 数据库
-3. 在 `apps/api` 安装依赖
-4. 运行 `alembic upgrade head` 执行迁移，或临时执行 `python scripts/init_db.py`
-5. 启动 FastAPI：`uvicorn app.main:app --reload`
-6. 在 `apps/web` 安装依赖后启动 Next.js
+3. 如需队列模式，准备 Redis
+4. 在 `apps/api` 安装依赖
+5. 运行 `alembic upgrade head` 执行迁移，或临时执行 `python scripts/init_db.py`
+6. 启动 FastAPI：`uvicorn app.main:app --reload`
+7. 若 `EXECUTION_MODE=rq`，额外启动 worker：`python scripts/run_worker.py`
+8. 在 `apps/web` 安装依赖后启动 Next.js
 
 ## 里程碑判断
 
-- 当前整体进度大致在 `25% - 30%`
-- 已进入“任务状态流和工作流骨架阶段”
-- 距离可用 MVP 还缺真实模型接入、Redis/队列化执行、图片/视频链路和前端数据联调
+- 当前整体进度大致在 `30%`
+- 已进入“任务调度与执行模式抽象阶段”
+- 距离可用 MVP 还缺真实模型接入、图片/视频链路和前端数据联调
 
 ## 下一步
 
-1. 把进程内后台执行替换为 Redis/队列化执行
-2. 打通真实文本生成链路
+1. 用真实 OpenAI/Anthropic/Gemini 文本调用替换占位文本生成
+2. 补任务执行日志与节点详情接口
 3. 打通图片生成、纯净图、尺寸图处理链路
 4. 补齐历史记录、下载与模板中心
