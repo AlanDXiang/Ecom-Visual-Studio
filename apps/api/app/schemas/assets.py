@@ -14,3 +14,7 @@ class AssetRecord(BaseModel):
 
 class AssetUploadResponse(BaseModel):
     asset: AssetRecord
+
+
+class AssetDetailResponse(BaseModel):
+    asset: AssetRecord

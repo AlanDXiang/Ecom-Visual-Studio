@@ -38,9 +38,21 @@ class AssetService:
             is_deleted=False,
         )
         asset_repository.create_asset(db, asset)
-        return self._to_record(asset)
+        return self.to_record(asset)
 
-    def _to_record(self, asset: Asset) -> AssetRecord:
+    def get_asset(self, db: Session, asset_id: str) -> AssetRecord | None:
+        asset = asset_repository.get_asset(db, asset_id)
+        if asset is None:
+            return None
+        return self.to_record(asset)
+
+    def get_asset_file_path(self, db: Session, asset_id: str) -> Path | None:
+        asset = asset_repository.get_asset(db, asset_id)
+        if asset is None:
+            return None
+        return Path(asset.storage_key)
+
+    def to_record(self, asset: Asset) -> AssetRecord:
         return AssetRecord(
             id=asset.id,
             file_name=asset.file_name,
@@ -49,7 +61,7 @@ class AssetService:
             storage_provider=asset.storage_provider,
             storage_key=asset.storage_key,
             file_size=asset.file_size,
-            public_url=f"/local-assets/{asset.id}",
+            public_url=f"/api/assets/{asset.id}/download",
         )
 
 

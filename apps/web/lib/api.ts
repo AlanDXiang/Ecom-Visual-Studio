@@ -72,6 +72,17 @@ export type TaskExecutionLog = {
   error_message?: string | null;
 };
 
+export type AssetRecord = {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  asset_type: string;
+  storage_provider: string;
+  storage_key: string;
+  file_size?: number | null;
+  public_url: string;
+};
+
 const API_BASE_URL = process.env.ECOM_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 async function fetchJson<T>(path: string): Promise<T | null> {
@@ -116,6 +127,16 @@ export async function getTaskWorkflow(taskId: string): Promise<WorkflowRun | nul
 export async function getTaskLogs(taskId: string): Promise<TaskExecutionLog[]> {
   const data = await fetchJson<{ items: TaskExecutionLog[] }>(`/api/tasks/${taskId}/logs`);
   return data?.items ?? [];
+}
+
+export async function getAssets(assetIds: string[]): Promise<AssetRecord[]> {
+  const results = await Promise.all(
+    assetIds.map(async (assetId) => {
+      const data = await fetchJson<{ asset: AssetRecord }>(`/api/assets/${assetId}`);
+      return data?.asset ?? null;
+    })
+  );
+  return results.filter((item): item is AssetRecord => item !== null);
 }
 
 export function formatTaskTitle(task: TaskRecord): string {

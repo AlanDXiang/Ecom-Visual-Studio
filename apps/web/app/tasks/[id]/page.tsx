@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 
-import { formatStatus, getTask, getTaskLogs, getTaskOutputs, getTaskWorkflow } from "../../../lib/api";
+import { formatStatus, getAssets, getTask, getTaskLogs, getTaskOutputs, getTaskWorkflow } from "../../../lib/api";
 
 type TaskDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -32,6 +32,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
     );
   }
 
+  const assets = await getAssets(task.input.source_image_ids);
   const textOutputs = outputs.filter((output) => output.output_type === "text");
   const imageOutputs = outputs.filter((output) => output.output_type === "image");
   const videoOutputs = outputs.filter((output) => output.output_type === "video");
@@ -41,7 +42,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
       <section className="hero">
         <span className="status">{formatStatus(task.status)}</span>
         <h1>{task.input.title_hint || task.input.description || task.id}</h1>
-        <p>任务详情页已接到任务详情、输出结果、工作流状态和执行日志接口。</p>
+        <p>任务详情页已接到任务详情、输出结果、工作流状态、执行日志和参考资产接口。</p>
       </section>
 
       <section className="grid columns-2">
@@ -72,6 +73,27 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
         </div>
       </section>
 
+      <section className="card">
+        <strong>参考资产</strong>
+        {assets.length > 0 ? (
+          <ul className="panel-list">
+            {assets.map((asset) => (
+              <li key={asset.id}>
+                {asset.file_name}
+                <div className="button-row" style={{ marginTop: 8 }}>
+                  <a className="button secondary" href={`/api/assets/${asset.id}/download`}>
+                    下载原图
+                  </a>
+                  <span className="muted code-block">{asset.id}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">当前任务没有关联参考资产。</p>
+        )}
+      </section>
+
       <section className="grid columns-2">
         <div className="card">
           <strong>文本结果</strong>
@@ -95,7 +117,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
               {imageOutputs.map((item) => (
                 <li key={item.id}>
                   {item.label}
-                  <div className="muted">{item.content_url}</div>
+                  <div className="muted code-block">{item.content_url}</div>
                 </li>
               ))}
             </ul>
@@ -113,7 +135,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
               {videoOutputs.map((item) => (
                 <li key={item.id}>
                   {item.label}
-                  <div className="muted">{item.content_url}</div>
+                  <div className="muted code-block">{item.content_url}</div>
                 </li>
               ))}
             </ul>
