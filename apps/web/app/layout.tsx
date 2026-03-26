@@ -1,4 +1,4 @@
-import "./globals.css";
+﻿import "./globals.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -20,9 +20,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/tasks/new" className="button secondary">
                 新建任务
               </Link>
-              <Link href="/tasks/task_0001" className="button secondary">
-                任务详情
-              </Link>
             </div>
             {children}
           </div>
@@ -31,4 +28,3 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     </html>
   );
 }
-

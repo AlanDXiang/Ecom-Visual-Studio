@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: light;
   --bg: #f5f0e8;
   --surface: #fffaf4;
@@ -159,6 +159,11 @@ main {
   font-size: 14px;
 }
 
+.code-block {
+  word-break: break-all;
+  font-family: "Courier New", monospace;
+}
+
 @media (max-width: 640px) {
   .shell {
     padding: 20px 16px 48px;
@@ -169,4 +174,3 @@ main {
     border-radius: 20px;
   }
 }
-
