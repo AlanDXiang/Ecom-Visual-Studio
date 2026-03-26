@@ -10,6 +10,7 @@ dependencies = [
     "pydantic-settings>=2.6.0",
     "sqlalchemy>=2.0.38",
     "psycopg[binary]>=3.2.5",
+    "alembic>=1.14.1",
 ]
 
 [build-system]
