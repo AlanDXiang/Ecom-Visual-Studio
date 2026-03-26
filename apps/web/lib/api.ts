@@ -1,4 +1,4 @@
-﻿export type TaskStatus =
+export type TaskStatus =
   | "draft"
   | "queued"
   | "running"
@@ -86,10 +86,11 @@ export type AssetRecord = {
 export type TemplateRecord = {
   id: string;
   template_type: string;
-  category: string;
+  category?: string | null;
   title: string;
   summary: string;
   content: Record<string, unknown>;
+  enabled: boolean;
 };
 
 const API_BASE_URL = process.env.ECOM_API_BASE_URL ?? "http://127.0.0.1:8000";
@@ -154,8 +155,15 @@ export async function listAssets(assetType?: string): Promise<AssetRecord[]> {
   return data?.items ?? [];
 }
 
-export async function listTemplates(category?: string): Promise<TemplateRecord[]> {
-  const query = category ? `?category=${encodeURIComponent(category)}` : "";
+export async function listTemplates(category?: string, templateType?: string): Promise<TemplateRecord[]> {
+  const search = new URLSearchParams();
+  if (category) {
+    search.set("category", category);
+  }
+  if (templateType) {
+    search.set("template_type", templateType);
+  }
+  const query = search.size > 0 ? `?${search.toString()}` : "";
   const data = await fetchJson<{ items: TemplateRecord[] }>(`/api/templates${query}`);
   return data?.items ?? [];
 }

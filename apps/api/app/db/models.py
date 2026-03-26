@@ -159,6 +159,7 @@ class Template(Base, TimestampMixin):
     template_type: Mapped[str] = mapped_column(String(50), index=True)
     category: Mapped[str | None] = mapped_column(String(100), index=True)
     title: Mapped[str] = mapped_column(String(255))
+    summary: Mapped[str] = mapped_column(Text())
     content: Mapped[dict] = mapped_column(JSONB, default=dict)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
 
