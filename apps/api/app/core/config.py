@@ -1,4 +1,6 @@
-﻿from pydantic import Field
+﻿from pathlib import Path
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +17,7 @@ class Settings(BaseSettings):
     queue_name: str = Field(default="ecom_tasks", alias="QUEUE_NAME")
     enable_real_model_calls: bool = Field(default=False, alias="ENABLE_REAL_MODEL_CALLS")
     model_timeout_seconds: int = Field(default=60, alias="MODEL_TIMEOUT_SECONDS")
+    local_storage_root: str = Field(default="storage", alias="LOCAL_STORAGE_ROOT")
 
     text_provider: str = Field(default="openai", alias="TEXT_PROVIDER")
     text_model: str = Field(default="gpt-4.1", alias="TEXT_MODEL")
@@ -36,6 +39,10 @@ class Settings(BaseSettings):
         extra="ignore",
         populate_by_name=True,
     )
+
+    @property
+    def local_storage_path(self) -> Path:
+        return Path(self.local_storage_root).resolve()
 
 
 settings = Settings()

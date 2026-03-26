@@ -13,6 +13,13 @@ type CreateTaskResponse = {
   detail?: string;
 };
 
+type UploadAssetResponse = {
+  asset?: {
+    id: string;
+  };
+  detail?: string;
+};
+
 export default function NewTaskPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,6 +47,24 @@ export default function NewTaskPage() {
     const mode = String(formData.get("mode") || "quick");
     const imageSceneCount = Number(formData.get("image_scene_count") || 6);
     const outputRatio = String(formData.get("output_ratio") || "1:1");
+    const selectedFile = formData.get("reference_image");
+
+    let sourceImageIds: string[] = [];
+    if (selectedFile instanceof File && selectedFile.size > 0) {
+      const uploadFormData = new FormData();
+      uploadFormData.append("file", selectedFile);
+      const uploadResponse = await fetch("/api/assets/upload", {
+        method: "POST",
+        body: uploadFormData,
+      });
+      const uploadData = (await uploadResponse.json().catch(() => ({}))) as UploadAssetResponse;
+      if (!uploadResponse.ok || !uploadData.asset?.id) {
+        setError(uploadData.detail || "参考图上传失败，请确认后端服务已启动。");
+        setIsSubmitting(false);
+        return;
+      }
+      sourceImageIds = [uploadData.asset.id];
+    }
 
     const payload = {
       task_type: "bundle_generate",
@@ -51,7 +76,7 @@ export default function NewTaskPage() {
         language,
         target_audience: audience || null,
         selling_points: sellingPoints,
-        source_image_ids: [],
+        source_image_ids: sourceImageIds,
         dimensions: dimensionsRaw ? { raw: dimensionsRaw } : {},
       },
       options: {
@@ -78,7 +103,7 @@ export default function NewTaskPage() {
       const data = (await response.json().catch(() => ({}))) as CreateTaskResponse;
 
       if (!response.ok || !data.task?.id) {
-        setError(data.detail || "任务创建失败，请确认后端服务已启动。")
+        setError(data.detail || "任务创建失败，请确认后端服务已启动。");
         setIsSubmitting(false);
         return;
       }
@@ -87,7 +112,7 @@ export default function NewTaskPage() {
         router.push(`/tasks/${data.task!.id}`);
       });
     } catch {
-      setError("任务创建失败，请确认 Next.js 与 FastAPI 都已启动。")
+      setError("任务创建失败，请确认 Next.js 与 FastAPI 都已启动。");
       setIsSubmitting(false);
     }
   }
@@ -101,7 +126,7 @@ export default function NewTaskPage() {
     >
       <section className="card">
         <strong className="section-title">新建商品生成任务</strong>
-        <p className="muted">当前已接入真实创建任务接口。提交后会直接跳转到新任务详情页。</p>
+        <p className="muted">当前已接入真实创建任务接口。若选择参考图，会先上传文件并拿到 `asset_id`。</p>
         <div className="form-grid">
           <label className="field">
             <span>商品名称 / 一句话描述</span>
@@ -141,8 +166,8 @@ export default function NewTaskPage() {
           </label>
           <label className="field">
             <span>参考图上传</span>
-            <input type="file" disabled />
-            <span className="muted">当前前后端尚未打通文件上传，这里先保留占位。</span>
+            <input name="reference_image" type="file" accept="image/*" />
+            <span className="muted">当前支持单图上传，后端会先保存本地文件并创建资产记录。</span>
           </label>
         </div>
       </section>
