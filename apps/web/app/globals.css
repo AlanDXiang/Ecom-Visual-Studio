@@ -198,3 +198,18 @@ main {
   color: #9a2f16;
   margin: 16px 0 0;
 }
+
+.filter-row {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: end;
+}
+
+.field.compact {
+  gap: 6px;
+}
+
+.align-end {
+  align-items: end;
+}

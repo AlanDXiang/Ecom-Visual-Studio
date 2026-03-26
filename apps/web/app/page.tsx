@@ -16,6 +16,9 @@ export default async function DashboardPage() {
           <Link href="/tasks/new" className="button">
             开始生成
           </Link>
+          <Link href="/tasks" className="button secondary">
+            查看历史
+          </Link>
           {recentTasks[0] ? (
             <Link href={`/tasks/${recentTasks[0].id}`} className="button secondary">
               查看最新任务
